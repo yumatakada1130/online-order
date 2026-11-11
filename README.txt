@@ -1,16 +1,9 @@
-オンライン注文 完成版
+オンライン注文 商品入替版
+- 商品リストは、見積書で黄色に色付けされた14商品のみに変更。
+- Forminit Form ID: qsgivb8tzus
+- 店舗選択、20ケース以上の注文条件、確認画面、送信完了画面は継続。
 
-1. ZIPを展開します。
-2. GitHubのonline-orderリポジトリにindex.htmlを上書きアップロードします。
-3. GitHub Pagesは main / (root) のままで使用します。
-
-重要：初回の注文送信後、yuma@accele.co.jp にFormSubmitの確認メールが届く場合があります。
-その場合は確認メール内の有効化ボタンを押してください。有効化後から注文通知が届きます。
-
-注文通知先：
-- yuma@accele.co.jp
-- morioka_saitou@marudai-g.co.jp
-
-この版のメールには注文内容だけを含めます。
-販売大臣NXの売上・仕入データ、仕入単価、原価は社外担当者へ送信しません。
-販売大臣NXデータ出力は、商品コードと単価確定後に追加します。
+GitHub反映:
+1. ZIPを展開
+2. index.htmlをonline-orderリポジトリへ上書き
+3. Commit changes
