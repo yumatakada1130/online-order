@@ -23,6 +23,24 @@ if(completed){document.getElementById('app').innerHTML=`<div class="complete"><d
 const c=total();document.getElementById('app').innerHTML=`<div class="wrap"><div class="head"><div class="icon">🛒</div><div><h1 style="margin:0">オンライン注文</h1><div>ケース数を入力して注文</div></div></div><div class="card delivery"><b>ご注文時点の納品予定日</b><div style="font-size:21px;font-weight:700">${fmt(delivery)}</div><small>休業日の注文は翌営業日受付扱い。納品日は受付日から土日を除く3日後。</small></div>${calendarHtml(delivery)}<div class="card"><b>店舗名</b><select id="store"><option value="">店舗を選択してください</option>${stores.map(s=>`<option value="${esc(s)}" ${s===customer?'selected':''}>${esc(s)}</option>`).join('')}</select></div><div class="card"><h2>商品を選ぶ</h2>${names.map((n,i)=>`<div class="product"><div>${esc(n)}</div><div><button type="button" class="qbutton mobile-qty" onclick="openPicker(${i})" aria-label="${esc(n)}の数量選択">${qty[i]||0}ケース ▾</button><input class="qinput desktop-qty" type="number" min="0" max="999" step="1" inputmode="numeric" value="${qty[i]||0}" aria-label="${esc(n)}の数量" data-qty="${i}"></div></div>`).join('')}<div class="card sticky"><div class="row"><span>注文ケース数</span><b>${c}ケース</b></div>${c<20?`<div class="red">20ケース以上から注文できます（あと${20-c}ケース）</div>`:''}<button class="send" ${!customer||c<20||sending?'disabled':''} onclick="showConfirm()">注文内容を確認</button></div></div></div>`;document.getElementById('store').onchange=e=>{customer=e.target.value;render()};document.querySelectorAll('[data-qty]').forEach(el=>{el.addEventListener('change',()=>{const n=Number(el.value);qty[Number(el.dataset.qty)]=Number.isFinite(n)?Math.max(0,Math.min(999,Math.trunc(n))):0;render()})})}
 function showConfirm(){const c=total();if(!customer||c<20)return;sendError='';const orderedAt=new Date();confirming={customer,count:c,orderedAt,delivery:deliveryDate(orderedAt),detail:names.map((name,i)=>({name,qty:qty[i]||0})).filter(x=>x.qty>0)};render()}
 async function submitConfirmedOrder(){if(!confirming||sending)return;sending=true;sendError='';render();const order=confirming,fd=new FormData();fd.append('fi-text-store',order.customer);fd.append('fi-date-orderDate',key(order.orderedAt));fd.append('fi-date-deliveryDate',key(order.delivery));fd.append('fi-text-orderDetails',order.detail.map(x=>`${x.name}：${x.qty}ケース`).join('\n'));fd.append('fi-number-totalCases',String(order.count));try{const res=await fetch(`https://forminit.com/f/${FORM_ID}`,{method:'POST',body:fd,headers:{Accept:'application/json'}});if(!res.ok)throw Error(String(res.status));completed=order;confirming=null;Object.keys(qty).forEach(k=>delete qty[k])}catch(e){sendError='注文を送信できませんでした。通信状態またはForminit設定を確認してください。'}sending=false;render()}
+
+// Check once on page open. Never reload while a customer has started an order.
+const APP_VERSION='20261222-automatic-check-01';
+async function checkLatestVersion(){
+  if(location.protocol==='file:')return;
+  try{
+    const response=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
+    if(!response.ok)return;
+    const info=await response.json();
+    if(!info||typeof info.version!=='string'||!info.version||info.version===APP_VERSION)return;
+    if(customer||total()>0||confirming||completed||sending)return;
+    const url=new URL(location.href);
+    if(url.searchParams.get('v')===info.version)return;
+    url.searchParams.set('v',info.version);
+    location.replace(url.href);
+  }catch(e){/* Offline: keep the existing order form usable. */}
+}
+checkLatestVersion();
 const overlay=document.getElementById('pickerOverlay'),wheel=document.getElementById('pickerWheel');let active=-1,previousFocus=null,scrollTimer=0;const MAX_QTY=999;for(let i=0;i<=MAX_QTY;i++){const el=document.createElement('div');el.className='wheelitem';el.textContent=i+' ケース';wheel.appendChild(el)}const chosen=()=>Math.max(0,Math.min(MAX_QTY,Math.round(wheel.scrollTop/44)));function mark(){const v=chosen();for(let i=Math.max(0,v-4);i<=Math.min(MAX_QTY,v+4);i++){wheel.children[i].style.fontWeight=i===v?'700':'400';wheel.children[i].style.color=i===v?'#2563eb':''}}
 function openPicker(i){active=i;previousFocus=document.activeElement;document.getElementById('pickerTitle').textContent=names[i]+' 数量選択';overlay.hidden=false;wheel.scrollTop=(qty[i]||0)*44;mark();document.getElementById('pickerDone').focus()}
 function closePicker(save){if(active<0)return;if(save)qty[active]=chosen();active=-1;overlay.hidden=true;render();if(previousFocus&&previousFocus.isConnected)previousFocus.focus()}
